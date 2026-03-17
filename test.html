@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Deriv Quantum Terminal v2</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap');
+        body { font-family: 'JetBrains Mono', monospace; }
+        .market-btn.active { border-color: #3b82f6; background: #1e293b; color: #60a5fa; box-shadow: 0 0 10px rgba(59, 130, 246, 0.3); }
+        .switch { position: relative; display: inline-block; width: 44px; height: 22px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #334155; transition: .4s; border-radius: 20px; }
+        input:checked + .slider { background-color: #22c55e; }
+        .slider:before { position: absolute; content: ""; height: 16px; width: 16px; left: 3px; bottom: 3px; background-color: white; transition: .4s; border-radius: 50%; }
+        input:checked + .slider:before { transform: translateX(22px); }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-300 min-h-screen text-[11px]">
+
+    <div class="max-w-7xl mx-auto p-4 grid grid-cols-12 gap-4">
+        
+        <div class="col-span-12 lg:col-span-2 space-y-4">
+            <div class="bg-slate-900 border border-slate-800 rounded-lg p-3">
+                <h3 class="text-blue-500 font-bold mb-3 uppercase text-[9px]">Market Selection</h3>
+                <div class="flex flex-col gap-1" id="market-grid">
+                    <button onclick="changeMarket('R_10', this)" class="market-btn active text-left p-2 border border-slate-800 rounded hover:bg-slate-800 transition">Volatility 10</button>
+                    <button onclick="changeMarket('R_25', this)" class="market-btn text-left p-2 border border-slate-800 rounded hover:bg-slate-800 transition">Volatility 25</button>
+                    <button onclick="changeMarket('R_50', this)" class="market-btn text-left p-2 border border-slate-800 rounded hover:bg-slate-800 transition">Volatility 50</button>
+                    <button onclick="changeMarket('R_75', this)" class="market-btn text-left p-2 border border-slate-800 rounded hover:bg-slate-800 transition">Volatility 75</button>
+                    <button onclick="changeMarket('R_100', this)" class="market-btn text-left p-2 border border-slate-800 rounded hover:bg-slate-800 transition">Volatility 100</button>
+                    <button onclick="changeMarket('1HZ10V', this)" class="market-btn text-left p-2 border border-slate-800 rounded hover:bg-slate-800 transition text-blue-400">V10 (1s)</button>
+                    <button onclick="changeMarket('1HZ100V', this)" class="market-btn text-left p-2 border border-slate-800 rounded hover:bg-slate-800 transition text-blue-400">V100 (1s)</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-span-12 lg:col-span-7 space-y-4">
+            <div class="bg-slate-900 border border-slate-800 rounded-lg p-10 text-center relative overflow-hidden">
+                <div class="absolute top-4 right-4 flex items-center gap-2">
+                    <span id="status-text" class="text-slate-600 font-bold uppercase text-[9px]">Disconnected</span>
+                    <div id="status-dot" class="w-2 h-2 rounded-full bg-slate-800"></div>
+                </div>
+                <h2 id="current-market-title" class="text-slate-500 uppercase tracking-widest mb-1 text-[10px]">Volatility 10 Index</h2>
+                <div id="price" class="text-7xl font-bold text-white tabular-nums tracking-tighter py-4">0.0000</div>
+                <div class="text-[10px] text-slate-500">Real-time tick data via Deriv WebSocket</div>
+            </div>
+
+            <div class="bg-slate-900 border border-slate-800 rounded-lg p-6 flex flex-wrap items-center justify-between gap-4">
+                <div class="flex items-center gap-4">
+                    <div class="flex flex-col">
+                        <span class="font-bold text-white uppercase text-xs">Auto-Trader Bot</span>
+                        <span class="text-[9px] text-green-500">Strategy: Digit Differ (90%)</span>
+                    </div>
+                    <label class="switch">
+                        <input type="checkbox" id="bot-switch">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+                
+                <div class="flex gap-6">
+                    <div>
+                        <label class="text-[9px] block text-slate-500 uppercase mb-1">Stake (USD)</label>
+                        <input type="number" id="stake" value="0.35" step="0.10" class="bg-slate-950 border border-slate-700 rounded p-1.5 w-24 text-white outline-none focus:border-blue-500">
+                    </div>
+                    <div>
+                        <label class="text-[9px] block text-slate-500 uppercase mb-1">Target Digit</label>
+                        <select id="barrier" class="bg-slate-950 border border-slate-700 rounded p-1.5 w-24 text-white outline-none">
+                            <option value="0">Not 0</option>
+                            <option value="1">Not 1</option>
+                            <option value="2">Not 2</option>
+                            <option value="3">Not 3</option>
+                            <option value="4">Not 4</option>
+                            <option value="5" selected>Not 5</option>
+                            <option value="6">Not 6</option>
+                            <option value="7">Not 7</option>
+                            <option value="8">Not 8</option>
+                            <option value="9">Not 9</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-span-12 lg:col-span-3 space-y-4">
+            <div class="bg-slate-900 border border-slate-800 rounded-lg p-4">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-white font-bold uppercase text-[10px]">Account</h3>
+                    <button onclick="disconnect()" id="btn-disconnect" class="hidden text-red-500 hover:text-red-400 text-[9px] border border-red-900/50 px-2 py-0.5 rounded transition">Logout</button>
+                </div>
+                
+                <div id="auth-box" class="space-y-2">
+                    <input type="password" id="api-token" placeholder="Deriv API Token" class="w-full bg-slate-950 border border-slate-700 rounded p-2 text-white outline-none text-xs">
+                    <button onclick="connect()" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-2 rounded transition uppercase">Connect Account</button>
+                </div>
+
+                <div id="account-info" class="hidden space-y-3 pt-2">
+                    <div class="flex justify-between items-center border-b border-slate-800 pb-2">
+                        <span class="text-slate-500">Balance</span>
+                        <span id="balance" class="text-green-400 font-bold text-sm">$0.00</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-slate-500">ID</span>
+                        <span id="acc-id" class="text-white font-bold italic">-</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-black/60 border border-slate-800 rounded-lg p-3 h-[330px] overflow-y-auto" id="log-container">
+                <div class="text-slate-600 italic">System Ready. Please authenticate.</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let ws;
+        let symbol = 'R_10';
+        let isTrading = false;
+        let apiToken = '';
+
+        function log(msg, color = 'text-slate-400') {
+            const container = document.getElementById('log-container');
+            const div = document.createElement('div');
+            div.className = `mb-1.5 border-l-2 pl-2 border-slate-800 ${color}`;
+            div.innerHTML = `<span class="opacity-40">[${new Date().toLocaleTimeString([], {hour12: false})}]</span> ${msg}`;
+            container.prepend(div);
+        }
+
+        function connect() {
+            apiToken = document.getElementById('api-token').value.trim();
+            if(!apiToken) return alert("Please enter your Deriv API Token.");
+
+            // Reset UI
+            log("Attempting to connect...", "text-blue-400");
+            
+            ws = new WebSocket('wss://ws.binaryws.com/websockets/v3?app_id=1089');
+
+            ws.onopen = () => {
+                ws.send(JSON.stringify({ authorize: apiToken }));
+            };
+
+            ws.onmessage = (msg) => {
+                const data = JSON.parse(msg.data);
+
+                // Handle Auth
+                if (data.msg_type === 'authorize') {
+                    if (data.error) {
+                        log(`Auth Error: ${data.error.message}`, "text-red-500");
+                        return;
+                    }
+                    
+                    document.getElementById('auth-box').classList.add('hidden');
+                    document.getElementById('account-info').classList.remove('hidden');
+                    document.getElementById('btn-disconnect').classList.remove('hidden');
+                    document.getElementById('status-dot').className = "w-2 h-2 rounded-full bg-green-500 shadow-[0_0_8px_#22c55e]";
+                    document.getElementById('status-text').innerText = "Live";
+                    document.getElementById('status-text').className = "text-green-500 font-bold uppercase text-[9px]";
+                    
+                    document.getElementById('balance').innerText = `$${data.authorize.balance}`;
+                    document.getElementById('acc-id').innerText = data.authorize.loginid;
+
+                    log(`Successfully connected: ${data.authorize.loginid}`, "text-green-500 font-bold");
+                    
+                    // Subscribe to ticks for current market
+                    ws.send(JSON.stringify({ ticks: symbol, subscribe: 1 }));
+                }
+
+                // Handle Market Ticks
+                if (data.msg_type === 'tick' && data.tick.symbol === symbol) {
+                    const priceValue = data.tick.quote;
+                    document.getElementById('price').innerText = priceValue;
+                    runAutoBot(priceValue);
+                }
+
+                // Handle Trade Execution
+                if (data.msg_type === 'buy') {
+                    if (data.error) {
+                        log(`Trade Failed: ${data.error.message}`, "text-red-500");
+                        isTrading = false;
+                    } else {
+                        log(`Trade Placed: ID ${data.buy.contract_id}`, "text-blue-400");
+                    }
+                }
+
+                // Handle Contract Result
+                if (data.msg_type === 'proposal_open_contract' && data.proposal_open_contract.is_sold) {
+                    const contract = data.proposal_open_contract;
+                    const win = contract.status === 'won';
+                    log(win ? `WIN: +$${contract.profit}` : `LOSS: -$${Math.abs(contract.profit)}`, win ? 'text-green-500 font-bold' : 'text-red-500 font-bold');
+                    
+                    // Update Balance
+                    ws.send(JSON.stringify({ authorize: apiToken }));
+                    isTrading = false;
+                }
+            };
+
+            ws.onerror = (e) => log("WebSocket Connection Error", "text-red-500");
+            ws.onclose = () => log("Connection closed.", "text-yellow-600");
+        }
+
+        function runAutoBot(currentPrice) {
+            const isBotOn = document.getElementById('bot-switch').checked;
+            if (!isBotOn || isTrading || !ws || ws.readyState !== 1) return;
+
+            const stake = parseFloat(document.getElementById('stake').value);
+            const barrier = document.getElementById('barrier').value;
+
+            // Strategy: 90% Win Rate Digit Differ
+            // Trigger: Every time a new tick arrives, we bet that the LAST digit won't be our barrier.
+            isTrading = true;
+            
+            ws.send(JSON.stringify({
+                buy: 1,
+                price: stake,
+                parameters: {
+                    amount: stake,
+                    basis: 'stake',
+                    contract_type: 'DIGITDIFF',
+                    barrier: parseInt(barrier),
+                    currency: 'USD',
+                    duration: 1,
+                    duration_unit: 't',
+                    symbol: symbol
+                },
+                subscribe: 1 // Important to get result updates
+            }));
+        }
+
+        function changeMarket(newSym, btn) {
+            if (symbol === newSym) return;
+            symbol = newSym;
+
+            // UI update
+            document.querySelectorAll('.market-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            document.getElementById('current-market-title').innerText = btn.innerText + " Index";
+            
+            if (ws && ws.readyState === 1) {
+                // Clear old subscriptions and start new one
+                ws.send(JSON.stringify({ forget_all: 'ticks' }));
+                ws.send(JSON.stringify({ ticks: symbol, subscribe: 1 }));
+                log(`Switched to ${btn.innerText}`);
+            }
+        }
+
+        function disconnect() {
+            if (ws) ws.close();
+            location.reload(); // Simplest way to clear state safely
+        }
+    </script>
+</body>
+</html>
